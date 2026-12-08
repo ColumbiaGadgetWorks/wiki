@@ -159,3 +159,49 @@ wfLoadExtension( 'ParserFunctions' );
 $wgPFEnableStringFunctions = true;
 
 # Add more configuration options below.
+
+## Sign-in with a CGW account (authentik, OpenID Connect).
+## Only active when WIKI_OIDC_ISSUER, WIKI_OIDC_CLIENT_ID and WIKI_OIDC_CLIENT_SECRET are all set,
+## so the image keeps working unchanged without them. Reading and editing rules are not touched:
+## anyone can still read and edit without logging in, and local wiki accounts keep working.
+$wikiOidc = [
+  'issuer' => getenv('WIKI_OIDC_ISSUER'),
+  'clientID' => getenv('WIKI_OIDC_CLIENT_ID'),
+  'secret' => getenv('WIKI_OIDC_CLIENT_SECRET'),
+];
+if ( $wikiOidc['issuer'] && $wikiOidc['clientID'] && $wikiOidc['secret'] ) {
+  wfLoadExtension( 'PluggableAuth' );
+  wfLoadExtension( 'OpenIDConnect' );
+
+  # Keep the normal username/password login next to the CGW button.
+  $wgPluggableAuth_EnableLocalLogin = true;
+  $wgPluggableAuth_EnableAutoLogin = false;
+
+  # The first CGW sign-in takes over an existing wiki account with the same email.
+  # Safe because authentik invitations lock each person's email.
+  $wgOpenIDConnect_MigrateUsersByEmail = true;
+
+  # The array key is the button label on Special:UserLogin.
+  $wgPluggableAuth_Config['Log in with CGW account'] = [
+    'plugin' => 'OpenIDConnect',
+    'data' => [
+      'providerURL' => $wikiOidc['issuer'],
+      'clientID' => $wikiOidc['clientID'],
+      'clientsecret' => $wikiOidc['secret'],
+      'scope' => [ 'openid', 'profile', 'email' ],
+    ],
+    # Members of the authentik group cgw-wiki-admin are wiki admins. Checked at every CGW sign-in:
+    # leaving the group removes these rights at the next sign-in.
+    'groupsyncs' => [
+      'cgw-wiki-admin' => [
+        'type' => 'mapped',
+        'map' => [
+          'sysop' => [ 'groups' => 'cgw-wiki-admin' ],
+          'bureaucrat' => [ 'groups' => 'cgw-wiki-admin' ],
+          'interface-admin' => [ 'groups' => 'cgw-wiki-admin' ],
+        ],
+      ],
+    ],
+  ];
+}
+unset( $wikiOidc );
