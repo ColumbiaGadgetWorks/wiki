@@ -61,6 +61,9 @@ WIKI_DB_SCHEMA_PASSWORD:
 WIKI_URL:
 WIKI_SECRET_KEY:
 WIKI_SESSION_SECRET:
+WIKI_OIDC_ISSUER:          (optional) https://auth.comogadget.casa/application/o/wiki/
+WIKI_OIDC_CLIENT_ID:       (optional) client ID of the authentik provider "wiki-sso"
+WIKI_OIDC_CLIENT_SECRET:   (optional) its client secret
 
 Restart Policy: Unless Stopped - Restarts the container irrespective of the exit code but stops restarting when the service is stopped or removed.
 
@@ -85,6 +88,15 @@ So to set the correct permissions, this command is run in the TrueNAS console.
 ```shell
 sudo chown -R 33:33 /mnt/.ix-apps/app_mounts/wiki/wiki-images && sudo chmod -R 775 /mnt/.ix-apps/app_mounts/wiki/wiki-images
 ```
+
+#### Sign-in with a CGW account (authentik)
+
+When the three `WIKI_OIDC_*` variables are set, the login page gets a **Log in with CGW account** button (extensions PluggableAuth and OpenIDConnect). Without them the wiki behaves exactly as before.
+
+- Anyone can still read and edit without logging in. Local wiki accounts keep working.
+- A person's first CGW sign-in takes over the existing wiki account with the same email. Otherwise it creates a new account named after their authentik username.
+- Members of the authentik group `cgw-wiki-admin` become wiki `sysop`, `bureaucrat` and `interface-admin`. This is re-checked at each CGW sign-in, so leaving the group removes those rights at the next one. The local `WIKI_ADMIN_USER` account is not affected.
+- The authentik side is the application `wiki` with the OAuth2 provider `wiki-sso`. Its redirect URI is `https://wiki.comogadget.casa/index.php/Special:PluggableAuthLogin`, and the `profile` scope carries the `groups` claim.
 
 ### development
 A file named `.env` is required to set the database credentials. `dev.env` can be copied into `.env` to create one.

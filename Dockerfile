@@ -6,6 +6,15 @@ RUN chown -R www-data:www-data /var/www/html/extensions/DarkMode
 RUN git clone https://github.com/wikimedia/mediawiki-extensions-SyntaxHighlight.git /var/www/html/extensions/SyntaxHighlight
 RUN chown -R www-data:www-data /var/www/html/extensions/SyntaxHighlight
 
+# Sign-in through authentik (OpenID Connect). It only switches on when WIKI_OIDC_* is set, see LocalSettings.php.
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+RUN git clone --depth 1 --branch REL1_46 https://github.com/wikimedia/mediawiki-extensions-PluggableAuth.git /var/www/html/extensions/PluggableAuth \
+ && git clone --depth 1 --branch REL1_46 https://github.com/wikimedia/mediawiki-extensions-OpenIDConnect.git /var/www/html/extensions/OpenIDConnect \
+ && cd /var/www/html/extensions/OpenIDConnect \
+ && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --prefer-source --no-interaction --no-progress --optimize-autoloader \
+ && rm -rf /root/.composer /root/.cache \
+ && chown -R www-data:www-data /var/www/html/extensions/PluggableAuth /var/www/html/extensions/OpenIDConnect
+
 COPY LocalSettings.php /var/www/html/LocalSettings.php
 COPY init.sh /init.sh
 RUN chmod +x /init.sh
