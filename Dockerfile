@@ -1,10 +1,9 @@
 FROM mediawiki:1.46
 
-RUN git clone --branch REL1_46 https://github.com/wikimedia/mediawiki-extensions-DarkMode.git /var/www/html/extensions/DarkMode
+RUN git clone --depth 1 --branch REL1_46 https://github.com/wikimedia/mediawiki-extensions-DarkMode.git /var/www/html/extensions/DarkMode
 RUN chown -R www-data:www-data /var/www/html/extensions/DarkMode
 
-RUN git clone https://github.com/wikimedia/mediawiki-extensions-SyntaxHighlight.git /var/www/html/extensions/SyntaxHighlight
-RUN chown -R www-data:www-data /var/www/html/extensions/SyntaxHighlight
+# SyntaxHighlight_GeSHi (loaded in LocalSettings.php) is bundled with the MediaWiki image.
 
 # Sign-in through authentik (OpenID Connect). It only switches on when WIKI_OIDC_* is set, see LocalSettings.php.
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
