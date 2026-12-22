@@ -1,14 +1,17 @@
 FROM mediawiki:1.46
 
-RUN git clone --depth 1 --branch REL1_46 https://github.com/wikimedia/mediawiki-extensions-DarkMode.git /var/www/html/extensions/DarkMode
+# Extensions come from the release branch of the MediaWiki version above (1.46 -> REL1_46),
+# so a new base image can never be built with the extensions of an older one.
+RUN git clone --depth 1 --branch "REL$(echo "${MEDIAWIKI_MAJOR_VERSION:?}" | tr . _)" https://github.com/wikimedia/mediawiki-extensions-DarkMode.git /var/www/html/extensions/DarkMode
 RUN chown -R www-data:www-data /var/www/html/extensions/DarkMode
 
 # SyntaxHighlight_GeSHi (loaded in LocalSettings.php) is bundled with the MediaWiki image.
 
 # Sign-in through authentik (OpenID Connect). It only switches on when WIKI_OIDC_* is set, see LocalSettings.php.
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
-RUN git clone --depth 1 --branch REL1_46 https://github.com/wikimedia/mediawiki-extensions-PluggableAuth.git /var/www/html/extensions/PluggableAuth \
- && git clone --depth 1 --branch REL1_46 https://github.com/wikimedia/mediawiki-extensions-OpenIDConnect.git /var/www/html/extensions/OpenIDConnect \
+RUN rel="REL$(echo "${MEDIAWIKI_MAJOR_VERSION:?}" | tr . _)" \
+ && git clone --depth 1 --branch "$rel" https://github.com/wikimedia/mediawiki-extensions-PluggableAuth.git /var/www/html/extensions/PluggableAuth \
+ && git clone --depth 1 --branch "$rel" https://github.com/wikimedia/mediawiki-extensions-OpenIDConnect.git /var/www/html/extensions/OpenIDConnect \
  && cd /var/www/html/extensions/OpenIDConnect \
  && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --prefer-source --no-interaction --no-progress --optimize-autoloader \
  && rm -rf /root/.composer /root/.cache \

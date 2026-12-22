@@ -3,5 +3,13 @@
   "extends": [
     "local>ColumbiaGadgetWorks/renovate-config",
     "local>ColumbiaGadgetWorks/renovate-config:automerge"
+  ],
+  "packageRules": [
+    {
+      "description": "A new MediaWiki version migrates the live database when it starts, so a person merges it, after a backup",
+      "matchPackageNames": ["mediawiki"],
+      "matchUpdateTypes": ["major", "minor"],
+      "automerge": false
+    }
   ]
 }
